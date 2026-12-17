@@ -67,6 +67,17 @@ class ApiClient {
     );
   }
 
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    bool requiresAuth = false,
+  }) async {
+    return _send(
+      method: 'DELETE',
+      path: path,
+      requiresAuth: requiresAuth,
+    );
+  }
+
   Future<Map<String, dynamic>> postMultipart(
     String path, {
     required Map<String, MultipartFileData> files,
@@ -162,6 +173,10 @@ class ApiClient {
               headers: headers,
               body: body != null ? jsonEncode(body) : null,
             )
+            .timeout(AppConfig.connectTimeout);
+      } else if (method == 'DELETE') {
+        response = await _httpClient
+            .delete(uri, headers: headers)
             .timeout(AppConfig.connectTimeout);
       } else {
         throw ApiException(message: 'Unsupported HTTP method: $method');

@@ -232,3 +232,19 @@ async def test_save_get_update_and_idempotency(client: AsyncClient) -> None:
     )
     assert updated.status_code == 200
     assert updated.json()["designation"] == "VP of Product"
+
+    # List contacts & search filter
+    listed = await client.get("/api/v1/contacts", headers=headers)
+    assert listed.status_code == 200
+    assert len(listed.json()["items"]) == 1
+    assert listed.json()["items"][0]["company"] == "AIx Connect Labs"
+
+    searched = await client.get("/api/v1/contacts?q=9811122233", headers=headers)
+    assert searched.status_code == 200
+    assert len(searched.json()["items"]) == 1
+
+    # Delete contact
+    deleted = await client.delete(f"/api/v1/contacts/{contact_id}", headers=headers)
+    assert deleted.status_code == 200
+    listed_after = await client.get("/api/v1/contacts", headers=headers)
+    assert listed_after.json()["items"] == []

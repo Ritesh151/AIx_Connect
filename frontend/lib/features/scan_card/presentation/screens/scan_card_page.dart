@@ -8,6 +8,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 import '../../../auth/presentation/widgets/brand_button.dart';
 import '../../../auth/presentation/widgets/brand_text_field.dart';
+import '../../../contacts/presentation/providers/contacts_provider.dart';
 import '../../../dashboard/presentation/providers/dashboard_provider.dart';
 import '../../data/models/scan_card_models.dart';
 import '../providers/scan_card_provider.dart';
@@ -256,6 +257,7 @@ class _ScanCardPageState extends State<ScanCardPage> {
 
     if (ok && provider.saveSuccessMessage != null) {
       context.read<DashboardProvider>().loadDashboard(force: true);
+      context.read<ContactsProvider>().loadContacts(force: true);
       _showSnackBar(provider.saveSuccessMessage!);
     }
   }

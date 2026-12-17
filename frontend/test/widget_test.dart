@@ -7,6 +7,8 @@ import 'package:frontend/core/storage/secure_storage_service.dart';
 import 'package:frontend/features/auth/data/models/user_model.dart';
 import 'package:frontend/features/auth/data/repositories/auth_repository.dart';
 import 'package:frontend/features/auth/presentation/providers/auth_provider.dart';
+import 'package:frontend/features/contacts/data/repositories/contacts_repository.dart';
+import 'package:frontend/features/contacts/presentation/providers/contacts_provider.dart';
 import 'package:frontend/features/dashboard/data/models/dashboard_models.dart';
 import 'package:frontend/features/dashboard/data/repositories/dashboard_repository.dart';
 import 'package:frontend/features/dashboard/presentation/providers/dashboard_provider.dart';
@@ -83,9 +85,23 @@ class _UnavailableDashboardRepository extends DashboardRepository {
       EndpointResult.unavailable();
 }
 
-class _TestScanCardRepository extends ScanCardRepository {
-  _TestScanCardRepository(SecureStorageService storage)
+class _TestContactsRepository extends ContactsRepository {
+  _TestContactsRepository(SecureStorageService storage)
       : super(apiClient: ApiClient(secureStorage: storage));
+
+  final List<SavedScannedContact> items = [];
+
+  @override
+  Future<List<SavedScannedContact>> fetchContacts({String? query}) async {
+    return List<SavedScannedContact>.from(items);
+  }
+}
+
+class _TestScanCardRepository extends ScanCardRepository {
+  _TestScanCardRepository(SecureStorageService storage, this.contactsRepo)
+      : super(apiClient: ApiClient(secureStorage: storage));
+
+  final _TestContactsRepository contactsRepo;
 
   @override
   Future<ScanCardExtractResult> scanCard({
@@ -121,7 +137,7 @@ class _TestScanCardRepository extends ScanCardRepository {
     required String rawBackText,
     String? clientRequestId,
   }) async {
-    return SavedScannedContact(
+    final saved = SavedScannedContact(
       id: 'contact-001',
       userId: 'user-123',
       fullName: fullName,
@@ -135,6 +151,8 @@ class _TestScanCardRepository extends ScanCardRepository {
       createdAt: DateTime.utc(2026, 12, 17),
       updatedAt: DateTime.utc(2026, 12, 17),
     );
+    contactsRepo.items.insert(0, saved);
+    return saved;
   }
 }
 
@@ -189,8 +207,10 @@ void main() {
     final dashboardProvider = DashboardProvider(
       repository: _UnavailableDashboardRepository(storage),
     );
+    final contactsRepo = _TestContactsRepository(storage);
+    final contactsProvider = ContactsProvider(repository: contactsRepo);
     final scanCardProvider = ScanCardProvider(
-      repository: _TestScanCardRepository(storage),
+      repository: _TestScanCardRepository(storage, contactsRepo),
     );
 
     await tester.pumpWidget(
@@ -202,6 +222,9 @@ void main() {
           ),
           ChangeNotifierProvider<ScanCardProvider>.value(
             value: scanCardProvider,
+          ),
+          ChangeNotifierProvider<ContactsProvider>.value(
+            value: contactsProvider,
           ),
         ],
         child: const MaterialApp(home: MainShellScreen()),
@@ -218,15 +241,13 @@ void main() {
     expect(find.text('Recent Contacts & Scans'), findsOneWidget);
     expect(find.text('Area / Plot Snapshot'), findsOneWidget);
 
-    // Map and Contacts show under development
-    for (final label in ['Map', 'Contacts']) {
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('This page is currently under development.'),
-        findsWidgets,
-      );
-    }
+    // Map shows under development
+    await tester.tap(find.text('Map'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('This page is currently under development.'),
+      findsWidgets,
+    );
 
     // Scan Card shows Smart OCR Scanner UI
     await tester.tap(find.text('Scan Card'));
@@ -254,6 +275,13 @@ void main() {
     await tester.tap(find.text('Save Contact'));
     await tester.pumpAndSettle();
     expect(find.textContaining('contact-001'), findsWidgets);
+
+    // Contacts page displays the saved scanned card details
+    await tester.tap(find.text('Contacts'));
+    await tester.pumpAndSettle();
+    expect(find.text('My Contacts'), findsOneWidget);
+    expect(find.text('Rohan Sharma'), findsWidgets);
+    expect(find.text('+91 9876543210'), findsWidgets);
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
@@ -293,8 +321,10 @@ void main() {
       final dashboardProvider = DashboardProvider(
         repository: _UnavailableDashboardRepository(storage),
       );
+      final contactsRepo = _TestContactsRepository(storage);
+      final contactsProvider = ContactsProvider(repository: contactsRepo);
       final scanCardProvider = ScanCardProvider(
-        repository: _TestScanCardRepository(storage),
+        repository: _TestScanCardRepository(storage, contactsRepo),
       );
 
       await tester.pumpWidget(
@@ -306,6 +336,9 @@ void main() {
             ),
             ChangeNotifierProvider<ScanCardProvider>.value(
               value: scanCardProvider,
+            ),
+            ChangeNotifierProvider<ContactsProvider>.value(
+              value: contactsProvider,
             ),
           ],
           child: const MaterialApp(home: MainShellScreen()),
