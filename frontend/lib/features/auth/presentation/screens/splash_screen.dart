@@ -104,6 +104,11 @@ class _SplashScreenState extends State<SplashScreen>
                         AppAssets.logoMark,
                         fit: BoxFit.contain,
                         semanticLabel: 'AIx Connect Logo',
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.hub_rounded,
+                          size: 52,
+                          color: AppColors.indigoPrimary,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 24),

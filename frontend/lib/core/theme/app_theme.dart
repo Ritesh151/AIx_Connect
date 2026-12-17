@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
@@ -7,7 +6,6 @@ class AppTheme {
   AppTheme._();
 
   static ThemeData get lightTheme {
-    final fontFamily = GoogleFonts.plusJakartaSans().fontFamily;
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.indigoPrimary,
       brightness: Brightness.light,
@@ -23,7 +21,6 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      fontFamily: fontFamily,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.scaffoldBackground,
       textTheme: const TextTheme(

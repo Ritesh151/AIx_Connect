@@ -82,6 +82,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
               AppAssets.logoMark,
               height: 28,
               fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.hub_rounded,
+                size: 26,
+                color: AppColors.indigoPrimary,
+              ),
             ),
             const SizedBox(width: 10),
             const Flexible(
