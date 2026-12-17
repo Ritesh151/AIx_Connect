@@ -43,6 +43,8 @@ class _ScanCardPageState extends State<ScanCardPage> {
   final TextEditingController _otherInfoController = TextEditingController();
   final List<TextEditingController> _phoneControllers = [];
 
+  bool _cameraPermissionGranted = false;
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -81,7 +83,76 @@ class _ScanCardPageState extends State<ScanCardPage> {
     }
   }
 
+  Future<bool> _ensureCameraPermission() async {
+    if (_cameraPermissionGranted) {
+      return true;
+    }
+
+    final allowed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(
+              Icons.camera_alt_outlined,
+              color: AppColors.indigoPrimary,
+              size: 24,
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Camera Permission Required',
+                style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          'Allow AIx Connect to access your camera to detect and scan business cards? You can also upload images from your Gallery anytime.',
+          style: TextStyle(
+            fontSize: 14,
+            color: AppColors.textSecondary,
+            height: 1.45,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Deny'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.indigoPrimary,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Allow Camera'),
+          ),
+        ],
+      ),
+    );
+
+    if (allowed == true && mounted) {
+      setState(() {
+        _cameraPermissionGranted = true;
+      });
+      return true;
+    }
+
+    if (mounted) {
+      _showSnackBar(
+        'Camera permission denied. You can upload card images from Gallery.',
+        isError: true,
+      );
+    }
+    return false;
+  }
+
   Future<void> _openCameraScanner({required bool isFront}) async {
+    final permitted = await _ensureCameraPermission();
+    if (!permitted || !mounted) return;
+
     final sideLabel = isFront ? 'Front Side' : 'Back Side';
 
     final captured = await Navigator.of(context).push<_CapturedCardData>(
@@ -255,6 +326,16 @@ class _ScanCardPageState extends State<ScanCardPage> {
                       ? _resetScanner
                       : null,
                 ),
+                const SizedBox(height: 12),
+                _ScanStepIndicator(
+                  currentStep: provider.savedContact != null
+                      ? 3
+                      : provider.extractedResult != null
+                          ? 2
+                          : provider.hasFrontImage
+                              ? 1
+                              : 0,
+                ),
                 const SizedBox(height: 16),
                 if (isWide)
                   Row(
@@ -379,6 +460,70 @@ class _ScanCardPageState extends State<ScanCardPage> {
           ),
         );
       },
+    );
+  }
+}
+
+class _ScanStepIndicator extends StatelessWidget {
+  const _ScanStepIndicator({required this.currentStep});
+
+  final int currentStep;
+
+  @override
+  Widget build(BuildContext context) {
+    const steps = ['1. Capture Card', '2. AI OCR Extract', '3. Review & Save'];
+
+    return Material(
+      color: AppColors.surfaceWhite,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.borderLight),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: List.generate(steps.length, (index) {
+            final isDone = index < currentStep;
+            final isActive = index == currentStep;
+            final color = isDone
+                ? AppColors.success
+                : isActive
+                    ? AppColors.indigoPrimary
+                    : AppColors.textMuted;
+
+            return Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isDone
+                        ? Icons.check_circle_rounded
+                        : isActive
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                    size: 16,
+                    color: color,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      steps[index],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight:
+                            isActive || isDone ? FontWeight.w700 : FontWeight.w500,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ),
+      ),
     );
   }
 }

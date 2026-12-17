@@ -10,6 +10,7 @@ from fastapi import HTTPException, UploadFile, status
 from PIL import Image, UnidentifiedImageError
 
 from app.schemas.scan_card import ScanCardExtractResponse
+from app.services.ai_card_parser import parse_with_gemini_api
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB per image
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".tif"}
@@ -368,5 +369,9 @@ async def extract_card_information(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="No readable text found on the provided business card image(s).",
         )
+
+    ai_result = await parse_with_gemini_api(front_lines, back_lines)
+    if ai_result is not None:
+        return ai_result
 
     return parse_business_card_lines(front_lines, back_lines)
