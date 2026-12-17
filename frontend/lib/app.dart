@@ -1,0 +1,67 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import 'core/network/api_client.dart';
+import 'core/storage/secure_storage_service.dart';
+import 'core/theme/app_theme.dart';
+import 'features/auth/data/repositories/auth_repository.dart';
+import 'features/auth/presentation/providers/auth_provider.dart';
+import 'features/auth/presentation/screens/splash_screen.dart';
+import 'features/dashboard/data/repositories/dashboard_repository.dart';
+import 'features/dashboard/presentation/providers/dashboard_provider.dart';
+import 'features/scan_card/data/repositories/scan_card_repository.dart';
+import 'features/scan_card/presentation/providers/scan_card_provider.dart';
+
+class AixConnectApp extends StatelessWidget {
+  const AixConnectApp({
+    super.key,
+    this.authProvider,
+    this.dashboardProvider,
+    this.scanCardProvider,
+  });
+
+  final AuthProvider? authProvider;
+  final DashboardProvider? dashboardProvider;
+  final ScanCardProvider? scanCardProvider;
+
+  @override
+  Widget build(BuildContext context) {
+    final storage = SecureStorageService();
+    final apiClient = ApiClient(secureStorage: storage);
+
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>(
+          create: (_) =>
+              authProvider ??
+              AuthProvider(
+                authRepository: AuthRepository(
+                  apiClient: apiClient,
+                  secureStorage: storage,
+                ),
+              ),
+        ),
+        ChangeNotifierProvider<DashboardProvider>(
+          create: (_) =>
+              dashboardProvider ??
+              DashboardProvider(
+                repository: DashboardRepository(apiClient: apiClient),
+              ),
+        ),
+        ChangeNotifierProvider<ScanCardProvider>(
+          create: (_) =>
+              scanCardProvider ??
+              ScanCardProvider(
+                repository: ScanCardRepository(apiClient: apiClient),
+              ),
+        ),
+      ],
+      child: MaterialApp(
+        title: 'AIx Connect',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        home: const SplashScreen(),
+      ),
+    );
+  }
+}
